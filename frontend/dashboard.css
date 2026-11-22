@@ -1,0 +1,107 @@
+/* Streamlit 1.59.1 has a static native theme. The st-* classes from keyed
+   containers and stable native element hooks below bridge our session palette
+   to its widgets. Streamlit's own component styles remain the fallback. */
+.stApp {
+    background: var(--scribe-page);
+    color: var(--scribe-text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.stApp header[data-testid="stHeader"] { background: var(--scribe-page); }
+.stApp [data-testid="stMainBlockContainer"] {
+    max-width: 88rem;
+    padding: 3.4rem clamp(1rem, 4vw, 4rem) 3rem;
+}
+.stApp :is(h1, h2, h3, p, label, small, [data-testid="stText"]) { color: var(--scribe-text); }
+.stApp [data-testid="stAppDeployButton"] { display: none; }
+.stApp [data-testid="stCaptionContainer"],
+.stApp [data-testid="stCaptionContainer"] p { color: var(--scribe-muted); opacity: 1; }
+.stApp .scribe-brand p { color: var(--scribe-muted); }
+.stApp h2 { font-size: 1.15rem; padding: 0; line-height: 1.4; letter-spacing: -.015em; }
+.stApp h3 { font-size: .96rem; padding: 0; line-height: 1.4; }
+.stApp [data-testid="stText"] > span {
+    color: var(--scribe-text); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6;
+}
+
+.st-key-scribe_header { padding-bottom: .8rem; border-bottom: 1px solid var(--scribe-line); }
+.scribe-brand { display: flex; align-items: center; gap: .9rem; }
+.scribe-brand h1 { font-size: clamp(1.35rem, 3.8vw, 2rem); padding: 0; margin: 0; letter-spacing: -.035em; line-height: 1.18; }
+.scribe-brand p { margin: .35rem 0 0; font-size: .92rem; }
+.scribe-mark {
+    display: grid; place-items: center; flex: 0 0 2.9rem; height: 2.9rem;
+    border-radius: .8rem; font-size: 1.4rem; background: var(--scribe-tint); color: var(--scribe-accent);
+}
+.scribe-demo {
+    display: inline-block; padding: .23rem .62rem; border-radius: .4rem;
+    border: 1px solid var(--scribe-line); color: var(--scribe-review); font-size: .78rem;
+}
+
+.stApp [class*="st-key-scribe_"]:is([data-testid="stLayoutWrapper"], [data-testid="stVerticalBlock"]):not(.st-key-scribe_header) {
+    border-color: var(--scribe-line);
+    border-radius: .85rem;
+    background: var(--scribe-surface);
+}
+.stApp [class*="st-key-scribe_soap_"], .stApp [class*="st-key-scribe_match_"],
+.stApp .st-key-scribe_transcript_text {
+    --scribe-surface: var(--scribe-inset);
+}
+.stApp ol.scribe-steps {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
+    gap: .55rem; list-style: none; margin: 0; padding: 0;
+}
+.scribe-steps li {
+    display: flex; gap: .55rem; align-items: center; padding: .6rem;
+    border: 1px solid var(--scribe-line); border-radius: .55rem;
+    color: var(--scribe-text); line-height: 1.3; font-size: .84rem;
+}
+.scribe-steps li div span { display: block; font-size: .74rem; color: var(--scribe-muted); }
+.scribe-step-number {
+    flex: 0 0 1.65rem; height: 1.65rem; display: grid; place-items: center;
+    background: var(--scribe-inset); color: var(--scribe-muted); border-radius: .45rem;
+}
+.scribe-steps .current { background: var(--scribe-tint); border-color: var(--scribe-accent); }
+.scribe-steps :is(.current, .complete) .scribe-step-number { color: var(--scribe-accent); }
+.scribe-steps .failed { background: var(--scribe-danger-bg); }
+.scribe-steps .failed div span { color: var(--scribe-danger); }
+
+.stApp button {
+    color: var(--scribe-text); background-color: var(--scribe-inset); border-color: var(--scribe-line);
+}
+.stApp button :is([data-testid="stMarkdownContainer"], p) { color: inherit; }
+.stApp button:enabled:hover { border-color: var(--scribe-accent); color: var(--scribe-accent); }
+.stApp :is(button[kind="primary"], [data-testid="stBaseButton-primary"]):enabled,
+.stApp .st-key-theme button[role="radio"][aria-checked="true"]:enabled {
+    background: var(--scribe-accent); color: var(--scribe-on-accent); border-color: var(--scribe-accent);
+}
+.stApp button:disabled {
+    background: var(--scribe-inset); color: var(--scribe-muted);
+    border-color: var(--scribe-line); opacity: .78;
+}
+.stApp :is(button, input, textarea, a, [tabindex]):focus-visible {
+    outline: 2px solid var(--scribe-accent); outline-offset: 3px;
+}
+.stApp [data-testid="stFileUploaderDropzone"] {
+    background: var(--scribe-inset); color: var(--scribe-text);
+    border: 1px dashed var(--scribe-line); border-radius: .7rem; flex-wrap: wrap;
+}
+.stApp [data-testid="stFileUploaderDropzoneInstructions"] * {
+    color: var(--scribe-muted); opacity: 1;
+}
+.stApp [data-testid="stFileChip"] { background: var(--scribe-surface); }
+.stApp [data-testid="stFileChip"]:has([data-testid="stFileChipIconError"]) { background: var(--scribe-danger-bg); }
+.stApp [data-testid="stFileChipName"] + * { color: var(--scribe-muted); }
+.stApp [data-testid="stFileChipName"] { color: var(--scribe-text); }
+.stApp [data-testid="stProgressBarTrack"] { background: var(--scribe-inset); }
+.stApp [data-testid="stProgressBarTrack"] > div { background: var(--scribe-accent); }
+.stApp [data-testid="stAlertContainer"] { background: var(--scribe-tint); color: var(--scribe-text); }
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {
+    background: var(--scribe-danger-bg); color: var(--scribe-danger);
+}
+.stApp [data-testid="stSpinner"] { color: var(--scribe-accent); }
+
+@media (max-width: 680px) {
+    .stApp [data-testid="stMainBlockContainer"] { padding-top: 3.2rem; }
+    .stApp [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    .stApp [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        flex: 1 1 100%; min-width: 0;
+    }
+}
