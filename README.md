@@ -48,6 +48,26 @@ Follow the [V1 setup guide](docs/development-setup.md#docker-compose-v1) to prep
 
 **Stack** · The locked development environment uses FastAPI 0.139.0, Streamlit 1.66.1, SQLAlchemy 2.0.51, Faster-Whisper 1.2.1, CTranslate2 4.9.2, Ollama Python client 0.6.2 and ReportLab 5.0.0. Compose pins PostgreSQL 16.16 and Ollama server 0.40.21.
 
+## Fictional workflow in screenshots
+
+The following captures come from the verified natural-speech headache consultation. Reviewer edits used the fictional reference script.
+
+![Dashboard with generated transcript](docs/images/dashboard-transcription.png)
+
+*Actual Faster-Whisper transcription of fictional natural speech.*
+
+![Reviewer correcting the missing pulse measurement](docs/images/soap-review-correction.png)
+
+*Reviewer restores the omitted pulse measurement. The original AI-generated section remains visible.*
+
+![Explicit ICD selection](docs/images/icd-selection-confirmation.png)
+
+*Advisory catalog match after refreshing the assessment, with R51 explicitly selected and confirmed. The score measures catalog text similarity.*
+
+![Session-reviewed PDF](docs/images/session-reviewed-pdf.png)
+
+*Exported session-reviewed draft containing the corrections and confirmed ICD selection.*
+
 ## V1 API
 
 | Method | Path | Result |
