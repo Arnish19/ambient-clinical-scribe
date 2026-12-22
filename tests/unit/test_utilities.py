@@ -88,3 +88,34 @@ def test_pdf_generator_returns_complete_pdf_for_synthetic_report(v1):
     assert pdf.startswith(b"%PDF-")
     assert pdf.rstrip().endswith(b"%%EOF")
     assert len(pdf) > 500
+
+
+@pytest.mark.parametrize(("assessment", "expected"), [
+    ("Headache.", ["R51"]),
+    ("My assessment is headache.", ["R51"]),
+    ("  MY   ASSESSMENT is  Headache. ", ["R51"]),
+    ("Assessment:\nMy assessment is cough.", ["R05"]),
+    ("My assessment is no headache.", []),
+    ("My assessment is not headache.", []),
+    ("My assessment is possible headache.", []),
+    ("My assessment is headache?", []),
+    ("My assessment is headache. No cough.", []),
+    ("My assessment is headache and cough.", []),
+    ("My assessment is headache, resolved.", []),
+    ("My assessment is headache with aura.", []),
+    ("Patient: My assessment is headache.", []),
+    ("I have a headache.", []),
+    ("I suspect headache.", []),
+    ("My assessment is panic.", []),
+    ("Not documented in transcript", []),
+])
+def test_only_explicit_whole_assessment_matches(monkeypatch, assessment, expected):
+    from app.core.icd_cache import ICDCache
+    from app.repositories.icd_repository import ICDRepository
+
+    rows = pd.DataFrame([
+        {"code": "R51", "description": "Headache"},
+        {"code": "R05", "description": "Cough"},
+    ])
+    monkeypatch.setattr(ICDCache, "get_dataframe", classmethod(lambda cls: rows))
+    assert [row["code"] for row in ICDRepository().search(assessment)] == expected

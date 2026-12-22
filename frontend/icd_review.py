@@ -17,12 +17,13 @@ class Suggestion:
 @dataclass
 class ICDReview:
     suggestions: dict[str, Suggestion]
+    assessment: str
     selected: set[str] = field(default_factory=set, init=False)
     confirmed_soap_revision: int | None = field(default=None, init=False)
     widget_scope: str = field(default_factory=lambda: uuid4().hex, init=False)
 
     @classmethod
-    def from_recommendations(cls, recommendations):
+    def from_recommendations(cls, recommendations, *, assessment):
         suggestions = {}
         for entry in recommendations:
             if not isinstance(entry, dict):
@@ -37,7 +38,7 @@ class ICDReview:
                 score = None
             identifier = code.strip().replace(".", "").upper()
             suggestions.setdefault(identifier, Suggestion(code, description, score))
-        return cls(suggestions)
+        return cls(suggestions, assessment)
 
     def key(self, action):
         return f"icd_review_{self.widget_scope}_{action}"
@@ -72,7 +73,10 @@ class ICDReview:
         return self.confirmed_soap_revision == soap_revision
 
 
-def render_icd_review(review, soap_revision):
+def render_icd_review(review, soap_revision, assessment):
+    stale = review.assessment != assessment
+    if stale:
+        st.warning("Assessment changed. Refresh suggestions before confirming codes, or clear the selection to confirm no codes.")
     if not review.suggestions:
         st.info("No supported ICD-10 suggestion")
     else:
@@ -118,4 +122,5 @@ def render_icd_review(review, soap_revision):
         st.button(
             "Confirm ICD Selection", key=review.key("confirm"),
             on_click=review.confirm, args=(soap_revision,), type="primary",
+            disabled=stale and bool(review.selected),
         )

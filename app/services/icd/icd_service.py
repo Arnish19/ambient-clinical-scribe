@@ -15,7 +15,7 @@ class ICDService:
         self.soap_repository = SOAPRepository(db)
         self.icd_repository = ICDRepository()
 
-    def recommend(self, audio_id: UUID):
+    def recommend(self, audio_id: UUID, *, assessment: str | None = None):
 
         transcript = self.soap_repository.get_transcript_by_audio(audio_id)
 
@@ -25,10 +25,8 @@ class ICDService:
         if transcript.soap_note is None:
             raise ValueError("SOAP note not found.")
 
-        assessment = transcript.soap_note.soap_json.get(
-            "assessment",
-            "",
-        )
+        if assessment is None:
+            assessment = transcript.soap_note.soap_json.get("assessment", "")
 
         if not isinstance(assessment, str):
             assessment = ""

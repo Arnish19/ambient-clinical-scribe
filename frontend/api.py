@@ -51,10 +51,11 @@ def generate_soap(audio_id):
     return response.json()
 
 
-def generate_icd(audio_id):
+def generate_icd(audio_id, *, assessment=None):
 
     response = requests.post(
         f"{API_URL}/icd/{audio_id}",
+        json={"assessment": assessment} if assessment is not None else None,
         timeout=INFERENCE_TIMEOUT,
     )
 

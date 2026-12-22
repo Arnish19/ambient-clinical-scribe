@@ -49,7 +49,15 @@ _FRAMES = (
         r"i(?:'ve| have) had (milder .+) before",
         ((_HPI, "Reports prior episodes of {}"),),
     ),
-    (r"it started (after .+)", ((_HPI, "Symptoms started {}"),)),
+    # Accept a dropped verb only with explicit pain and a location.
+    (
+        r"i(?:'m| am) (?:(?:having|in) )?(pain in (?:my|the) .+)",
+        ((_CC, "Reports {}"),),
+    ),
+    (
+        r"it (?:started|began) (after .+|yesterday|today|last night|this morning)",
+        ((_HPI, "Symptoms started {}"),),
+    ),
     (r"it (?:hasn't|has not) changed (since .+)", ((_HPI, "Symptoms unchanged {}"),)),
     (
         r"it(?:'s| is) ((?:sharp|stabbing|burning|aching|dull|throbbing) .+)",
@@ -162,6 +170,11 @@ def compile_history(excerpts: dict[int, Excerpt]) -> dict[int, HistoryFact]:
         speech = _FILLER.sub("", excerpt.speech).replace("’", "'").rstrip(".")
         if not speech or "?" in speech:
             continue
+        # Repeated negation is ambiguous. Do not turn it into a complaint
+        # or silently certify an allergy status.
+        if re.search(r"\bno no\b", speech, re.IGNORECASE):
+            symptom_context = None
+            continue
         needs_context = speech.casefold().startswith(("it ", "it's "))
         if needs_context and symptom_context is None and excerpt.role != "patient":
             continue
@@ -212,11 +225,19 @@ def render_subjective(
     if not selected:
         return NOT_DOCUMENTED, rejected
 
+    # Keep the source complaint alongside its dependent course details.
+    anchors = {
+        fact.evidence[0] for fact in facts.values()
+        if fact.heading == _HPI and len(fact.evidence) == 2
+    }
     history: dict[str, list[str]] = {heading: [] for heading in _HEADINGS}
     for identity, fact in facts.items():
         # Preserve recognized symptom details and elicited denials when the
         # model returns an incomplete but usable history selection.
-        if identity in selected or fact.heading in {_HPI, _ROS}:
+        if (
+            identity in selected or fact.heading in {_HPI, _ROS}
+            or (fact.heading == _CC and fact.evidence[0] in anchors)
+        ):
             history[fact.heading].append(fact.text)
     return "\n".join(
         f"{label}: {' '.join(history[heading])}"

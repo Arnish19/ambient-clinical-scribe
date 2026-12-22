@@ -41,7 +41,7 @@ flowchart LR
 
 - **Transcribe** MP3, WAV, M4A or FLAC audio with Faster-Whisper `base` on CPU.
 - **Draft** Subjective, Objective, Assessment and Plan sections. Mistral selects history facts and proposes excerpts. Validation checks section eligibility and marks unsupported sections undocumented.
-- **Review** advisory ICD-10-CM matches. Matching uses the full stored assessment. Even a correct diagnosis inside a sentence can yield no suggestion. Session edits do not rerun matching on the edited text. Edits and confirmed codes stay in the current Streamlit session.
+- **Review** advisory ICD-10-CM matches. The matcher accepts a whole catalog term after a direct introduction such as “My assessment is”. Uncertainty or extra statements can produce no match. After editing Assessment, refresh suggestions and confirm your selection again. This lookup sends the current assessment to the local API without overwriting the stored note.
 
 Follow the [V1 setup guide](docs/development-setup.md#docker-compose-v1) to prepare a separate PostgreSQL database, cache Whisper and `mistral:latest`, and start the loopback Compose stack. Supply an [authorized local catalog](docs/data-provenance.md#supply-a-local-catalog) for ICD lookup and the original PDF. The UI uses port 18501 and [API documentation](http://127.0.0.1:18000/docs) uses 18000.
 
@@ -55,7 +55,7 @@ Follow the [V1 setup guide](docs/development-setup.md#docker-compose-v1) to prep
 | POST | `/api/v1/audio/upload` | Recording ID |
 | POST | `/api/v1/transcript/{audio_id}` | Stored or newly generated transcript |
 | POST | `/api/v1/soap/{audio_id}` | Four-section draft |
-| POST | `/api/v1/icd/{audio_id}` | Advisory catalog match or abstention |
+| POST | `/api/v1/icd/{audio_id}` | Advisory lookup from stored or [reviewer-provided assessment](docs/architecture/release-architecture.md) |
 | GET | `/api/v1/report/{audio_id}` | Original draft PDF |
 
 Streamlit builds the [reviewed PDF](frontend/REVIEWED_EXPORT.md) locally. Download it before leaving the session.

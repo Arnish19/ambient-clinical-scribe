@@ -509,3 +509,23 @@ def test_catalog_dependent_routes_report_missing_local_data(client, monkeypatch,
     assert response.json() == {
         "detail": "The local ICD-10-CM catalog is unavailable. See the development setup guide.",
     }
+
+
+def test_review_lookup_never_overwrites_or_falls_back_to_stored_assessment(
+    client, v1, monkeypatch, local_icd_catalog,
+):
+    stored = {"assessment": "My assessment is fictional cough."}
+    transcript = SimpleNamespace(soap_note=SimpleNamespace(soap_json=stored))
+    monkeypatch.setattr(v1.icd.SOAPRepository, "get_transcript_by_audio", lambda *_: transcript)
+    url = f"/api/v1/icd/{uuid4()}"
+    for text, codes in [
+        ("My assessment is fictional chest pain.", ["RDEMO1"]),
+        ("Possible fictional chest pain.", []), ("", []),
+    ]:
+        result = client.post(url, json={"assessment": text}).json()
+        assert result["assessment"] == text
+        assert [row["code"] for row in result["recommendations"]] == codes
+    assert client.post(url, json={"assessment": None}).status_code == 422
+    assert client.post(url, json={"assessment": "a" * 10001}).status_code == 422
+    assert stored == {"assessment": "My assessment is fictional cough."}
+    assert client.post(url).json()["recommendations"][0]["code"] == "RDEMO3"

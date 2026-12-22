@@ -18,7 +18,8 @@ def normalize_description(value: str) -> str:
 def normalize_assessment(value: str) -> str:
     # Extractive SOAP can retain a standalone heading. Match the entire
     # remaining assessment so qualifiers and additional statements still count.
-    return normalize_description(_ASSESSMENT_HEADING.sub("", value.lstrip(), count=1))
+    term = normalize_description(_ASSESSMENT_HEADING.sub("", value.lstrip(), count=1))
+    return term.removeprefix("my assessment is ")
 
 
 class ICDRepository:

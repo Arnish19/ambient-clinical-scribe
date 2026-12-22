@@ -7,7 +7,7 @@ The **Original AI-Generated PDF** is a separate backend report. It uses the stor
 ## Prepare and inspect a report
 
 1. Use a synthetic consultation. Upload audio, generate the transcript and SOAP, and generate ICD suggestions.
-2. Edit the SOAP draft as needed and choose **Mark SOAP as Reviewed**.
+2. Edit the SOAP draft as needed and choose **Mark SOAP as Reviewed**. If Assessment changed, **Refresh suggestions** sends that text to the local API for a new lookup. Success clears all prior selections and confirmation. You can also clear the selection and explicitly confirm no codes.
 3. Select the intended ICD codes and choose **Confirm ICD Selection**. Confirm with zero codes when appropriate.
 4. In **Clinical report**, choose **Prepare Session-Reviewed PDF**, then **Download Session-Reviewed PDF**.
 5. Open the file in a PDF viewer. Check the audio identifier, UTC creation time, all four SOAP sections, the selected codes and descriptions, and the draft footer. Use a long note to inspect page breaks. With no codes selected, look for **No ICD-10 codes selected during review.**

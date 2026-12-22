@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from streamlit.testing.v1 import AppTest
 from streamlit.testing.v1.errors import AppTestError
@@ -320,7 +320,15 @@ class DashboardTest(unittest.TestCase):
             app.text_area[2].set_value("Finding still uncertain").run()
             self.assertEqual([box.value for box in app.checkbox], [True, True])
             self.assertNotIn("ICD selection · Reviewed in this session", [node.value for node in app.success])
+            self.assertTrue(next(b for b in app.button if b.label == "Confirm ICD Selection").disabled)
+            icd.assert_called_once_with("a")
+            icd.return_value["assessment"] = "Finding still uncertain"
+            app.button(key="icd_refresh").click().run()
+            self.assertEqual([box.value for box in app.checkbox], [False, False])
+            app.checkbox[0].check().run()
+            app.checkbox[1].check().run()
             next(button for button in app.button if button.label == "Confirm ICD Selection").click().run()
+            self.assertIn("ICD selection · Reviewed in this session", [node.value for node in app.success])
             app.checkbox[1].uncheck().run()
             self.assertNotIn("ICD selection · Reviewed in this session", [node.value for node in app.success])
             next(button for button in app.button if button.label == "Clear Selection").click().run()
@@ -335,7 +343,9 @@ class DashboardTest(unittest.TestCase):
             upload.assert_called_once()
             transcript.assert_called_once_with("a")
             soap.assert_called_once_with("a")
-            icd.assert_called_once_with("a")
+            self.assertEqual(icd.call_args_list, [
+                call("a"), call("a", assessment="Finding still uncertain"),
+            ])
             pdf.assert_not_called()
 
     def test_icd_refresh_and_upload_isolate_selections(self):

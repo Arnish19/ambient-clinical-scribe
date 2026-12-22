@@ -4,7 +4,7 @@ import shutil
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from frontend.reviewed_pdf import PdfBuildError, ReviewedReport, build_reviewed_pdf
 
@@ -116,6 +116,9 @@ class ReviewedExportTest(unittest.TestCase):
             self.assertEqual(app.text_area[1].value, "Not documented in transcript")
             app.text_area[1].set_value(edits[1]).run()
             self.assertEqual(tuple(editor.value for editor in app.text_area), edits)
+            icd.assert_called_once_with("audio-one")
+            icd.return_value["assessment"] = edits[2]
+            app.button(key="icd_refresh").click().run()
             app.checkbox[0].check().run()
             app.checkbox[1].check().run()
             app.checkbox[1].uncheck().run()
@@ -153,6 +156,11 @@ class ReviewedExportTest(unittest.TestCase):
             self.assertFalse(app.get("download_button"))
             button(app, "Mark SOAP as Reviewed").click().run()
             self.assertTrue(app.button(key="reviewed_pdf_prepare").disabled)
+            self.assertTrue(button(app, "Confirm ICD Selection").disabled)
+            icd.return_value["assessment"] = "Rule out finding."
+            app.button(key="icd_refresh").click().run()
+            self.assertFalse(app.checkbox[0].value)
+            app.checkbox[0].check().run()
             button(app, "Confirm ICD Selection").click().run()
             app.button(key="reviewed_pdf_prepare").click().run()
             if PDFTOTEXT:
@@ -175,5 +183,8 @@ class ReviewedExportTest(unittest.TestCase):
             self.assertIsNone(app.session_state.consultation.reviewed_export)
             self.assertTrue(app.button(key="reviewed_pdf_prepare").disabled)
             self.assertFalse(app.get("download_button"))
-            icd.assert_called_once_with("audio-one")
+            self.assertEqual(icd.call_args_list, [
+                call("audio-one"), call("audio-one", assessment=edits[2]),
+                call("audio-one", assessment="Rule out finding."),
+            ])
             original_export.assert_not_called()

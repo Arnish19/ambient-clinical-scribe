@@ -308,3 +308,60 @@ def test_pdf_exports_preserve_grounded_note_and_keep_session_edits_local(generat
     assert "Fictional reviewer edit." in reviewed_text
     assert "Fictional reviewer edit." not in original_text
     assert generated["plan"] == NOT_DOCUMENTED
+
+
+def test_unintelligible_history_does_not_invent_a_complaint(generate):
+    source = (
+        "What brings you in today? I am a panic since yesterday. "
+        "It is worse with bright light. I have no no allergies. "
+        "Pulse measured 72 beats per minute. My assessment is panic. "
+        "I will follow up in three days."
+    )
+    note, request = generate(source, response([1], objective="Pulse measured 72 beats per minute."))
+    assert request["messages"][-1]["content"].endswith("History candidates\n")
+    assert note == response(
+        NOT_DOCUMENTED, objective="Pulse measured 72 beats per minute.",
+        assessment="My assessment is panic.", plan="I will follow up in three days.",
+    )
+
+
+def test_unlabelled_history_keeps_complaint_and_linked_course(generate):
+    source = (
+        "What brings you in today? I am pain in my left knee. "
+        "It started after a long walk. It is worse with stairs. "
+        "What medication do you take? I take ibuprofen. I have no no allergies."
+    )
+    note, request = generate(source, response(
+        [4], objective="I am pain in my left knee.", assessment="Arthritis.", plan="I take ibuprofen.",
+    ))
+    table = request["messages"][-1]["content"].split("History candidates\n")[1]
+    assert "Reports pain in their left knee. | excerpts 2" in table
+    assert "excerpts 2, 3" in table and "excerpts 2, 4" in table
+    assert note == response(
+        "Chief Complaint: Reports pain in their left knee.\n"
+        "History of Present Illness: Symptoms started after a long walk. Symptoms are worse with stairs.\n"
+        "Medications: Uses ibuprofen."
+    )
+
+
+@pytest.mark.parametrize("subject", [
+    "I'm having pain in my right shoulder", "I am in pain in my right shoulder",
+    "I am pain in my right shoulder", "I have pain in my right shoulder",
+])
+def test_pain_variations_preserve_site_time_and_trigger(generate, subject):
+    note, _ = generate(f"{subject}. It began yesterday. It's worse with lifting.", response([1]))
+    assert note == response(
+        "Chief Complaint: Reports pain in their right shoulder.\n"
+        "History of Present Illness: Symptoms started yesterday. Symptoms are worse with lifting."
+    )
+
+
+@pytest.mark.parametrize("speech", [
+    "I am not having pain in my hip.", "I am a teacher.", "I am pain free.",
+    "Clinician: I am having pain in my hand.", "Caregiver: I am pain in my foot.",
+    "I am having pain in my arm?", "I have no no fever.",
+])
+def test_ambiguous_or_ineligible_history_is_not_a_symptom_anchor(generate, speech):
+    source = speech + "\nIt started after lunch. I take naproxen."
+    note, _ = generate(source, response([1]))
+    assert note == response("Medications: Uses naproxen.")

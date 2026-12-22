@@ -4,7 +4,9 @@
 
 Streamlit sends the audio to FastAPI. PostgreSQL stores metadata, the transcript and the generated SOAP note while the upload directory holds the recording. V1 reuses an existing transcript. A new SOAP request generates a new draft, so use a fresh upload ID to avoid the one-note-per-transcript constraint.
 
-The server builds numbered history candidates for Mistral to select. It checks excerpts for Objective, Assessment and Plan against the transcript and their intended section. Conservative catalog matching uses the stored assessment. The original PDF uses stored content. Edits and confirmed codes belong to the current Streamlit session and affect only the [reviewed PDF](../../frontend/REVIEWED_EXPORT.md).
+The server builds numbered history candidates for Mistral to select. It checks excerpts for Objective, Assessment and Plan against the transcript and their intended section. The V1 catalog matcher strips a standalone Assessment heading and the leading phrase “My assessment is” before whole-term matching. It keeps qualifiers and additional statements. It never requests a diagnosis from a model.
+
+A bodyless `POST /api/v1/icd/{audio_id}` uses the stored assessment. An optional JSON body such as `{"assessment":"My assessment is headache."}` requests a transient lookup against that consultation. An empty string produces no matches. The request accepts up to 10,000 characters. Only the original note is persisted. The original PDF always uses stored content. The [reviewed PDF](../../frontend/REVIEWED_EXPORT.md) uses the current session’s edits and explicitly confirmed codes.
 
 ## V2 · Partially verified extension
 

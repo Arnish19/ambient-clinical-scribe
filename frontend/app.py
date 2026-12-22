@@ -139,9 +139,16 @@ def generate_soap(consultation):
 
 
 def suggest_codes(consultation):
-    recommendations = api.generate_icd(consultation.audio_id)["recommendations"]
+    review = consultation.soap_review
+    assessment = review.draft["Assessment"]
+    if assessment == review.original["Assessment"]:
+        result = api.generate_icd(consultation.audio_id)
+    else:
+        result = api.generate_icd(consultation.audio_id, assessment=assessment)
+        require(result.get("assessment") == assessment)
+    recommendations = result["recommendations"]
     require(isinstance(recommendations, list))
-    consultation.icd_review = ICDReview.from_recommendations(recommendations)
+    consultation.icd_review = ICDReview.from_recommendations(recommendations, assessment=assessment)
     consultation.icd = recommendations
 
 
@@ -158,7 +165,11 @@ def reviewed_export_input(consultation):
     soap, icd = consultation.soap_review, consultation.icd_review
     if soap is None or not soap.reviewed:
         return None, "Mark the current SOAP draft as reviewed."
-    if icd is None or not icd.is_confirmed(soap.revision) or not icd.selected <= icd.suggestions.keys():
+    if (
+        icd is None or not icd.is_confirmed(soap.revision)
+        or not icd.selected <= icd.suggestions.keys()
+        or (icd.selected and icd.assessment != soap.draft["Assessment"])
+    ):
         return None, "Confirm the current ICD selection. An empty selection is valid."
 
     report = ReviewedReport(
@@ -215,7 +226,10 @@ def step_action(consultation, stage, label, ready, hint):
 
 
 def has_assessment(consultation):
-    return consultation.soap is not None and usable_text(consultation.soap.get("assessment"))
+    review = consultation.soap_review
+    return review is not None and (
+        usable_text(review.original["Assessment"]) or usable_text(review.draft["Assessment"])
+    )
 
 
 def run_pending_action(consultation):
@@ -332,12 +346,13 @@ def render_icd(consultation):
         st.subheader("Unverified ICD-10 suggestions", anchor="icd-review")
         st.caption("Catalog scores measure text similarity. Selecting a code does not establish a diagnosis.")
         if consultation.soap is not None:
-            st.caption("Suggestions use the server’s AI-generated SOAP assessment.")
+            st.caption("Generate or refresh to send the current Assessment to the local catalog lookup. Edits are not saved to the server.")
         if consultation.icd_review is None:
             step_action(consultation, "icd", "Generate ICD-10 suggestions", has_assessment(consultation),
                         "A SOAP draft with a text assessment is required.")
             return
-        render_icd_review(consultation.icd_review, consultation.soap_review.revision)
+        review = consultation.soap_review
+        render_icd_review(consultation.icd_review, review.revision, review.draft["Assessment"])
         show_error(consultation, "icd")
         st.button("Refresh suggestions", key="icd_refresh", on_click=queue_action, args=("icd",),
                   help="A successful refresh clears the current selection and confirmation.")

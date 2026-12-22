@@ -41,13 +41,19 @@ def install_v1_fixture(app, audio):
     app.post(f"/api/v1/soap/{audio}")(
         lambda: {"transcript_id": "synthetic-transcript", "soap_json": ORIGINAL}
     )
-    app.post(f"/api/v1/icd/{audio}")(
-        lambda: {
+
+    @app.post(f"/api/v1/icd/{audio}")
+    def scripted_icd(review: dict | None = None):
+        # The fixture has one scripted match. Never reuse it for edited text.
+        if review is not None:
+            return {"assessment": review["assessment"], "recommendations": []}
+        return {
+            "assessment": ORIGINAL["assessment"],
             "recommendations": [
                 {"code": "R51", "description": "Headache", "confidence": 100}
             ],
         }
-    )
+
     app.get(f"/api/v1/report/{audio}")(
         lambda: Response(original_pdf, media_type="application/pdf")
     )

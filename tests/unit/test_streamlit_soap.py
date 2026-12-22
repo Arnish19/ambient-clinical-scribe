@@ -167,3 +167,37 @@ def test_successful_transcription_unlocks_soap_then_icd(dashboard):
 
     click(dashboard, "soap")
     assert not dashboard.button(key="icd").disabled
+
+
+def test_edit_refresh_requires_new_selection_and_confirmation(dashboard):
+    first = {"code": "R51", "description": "Headache"}
+    second = {"code": "R05", "description": "Cough"}
+    api.generate_icd.side_effect = [
+        {"assessment": "Headache.", "recommendations": [first]},
+        {"assessment": "Headache.", "recommendations": [first]},
+        {"assessment": "Cough.", "recommendations": [second]},
+    ]
+    click(dashboard, "transcript")
+    click(dashboard, "soap")
+    dashboard.text_area[2].set_value("Headache.").run()
+    click(dashboard, "icd")
+    api.generate_icd.assert_called_once_with(str(AUDIO_ID), assessment="Headache.")
+    consultation = dashboard.session_state.consultation
+    old = consultation.icd_review
+    dashboard.checkbox[0].check().run()
+    click(dashboard, old.key("confirm"))
+    assert old.is_confirmed(consultation.soap_review.revision)
+    dashboard.text_area[2].set_value("Cough.").run()
+    assert not old.is_confirmed(consultation.soap_review.revision)
+    assert dashboard.button(key=old.key("confirm")).disabled
+    click(dashboard, "icd_refresh")
+    assert dashboard.error and dashboard.button(key=old.key("confirm")).disabled
+    click(dashboard, "icd_refresh")
+    api.generate_icd.assert_called_with(str(AUDIO_ID), assessment="Cough.")
+    current = consultation.icd_review
+    assert set(current.suggestions) == {"R05"} and not current.selected
+    assert not dashboard.checkbox[0].value
+    dashboard.checkbox[0].check().run()
+    assert not current.is_confirmed(consultation.soap_review.revision)
+    click(dashboard, current.key("confirm"))
+    assert current.is_confirmed(consultation.soap_review.revision)
