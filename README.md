@@ -1,6 +1,6 @@
 # Ambient Clinical Scribe
 
-A student project that turns a fictional consultation recording into a transcript, a SOAP draft and a reviewer-controlled PDF. The goal is to make omissions and unsupported additions easier to spot before a draft leaves the dashboard.
+A local-first student project that turns fictional consultation audio into a transcript, a SOAP (Subjective, Objective, Assessment and Plan) draft, advisory ICD-10-CM suggestions and a reviewer-controlled PDF. It explores how structured extraction, evidence checks and manual review can help catch errors in AI-assisted documentation.
 
 **Use fictional data only.** This educational prototype has no clinical accuracy or production validation. Keep the unauthenticated V1 demo on loopback.
 
@@ -36,6 +36,7 @@ flowchart LR
     DB --> O[Original draft PDF]
     G --> R[Session review]
     ICD --> R
+    R -->|Edited assessment| ICD
     R --> PDF[Reviewed PDF]
 ```
 
@@ -75,14 +76,18 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q frontend/tests tests -m 'no
 python -m evaluation.run --dataset synthetic --k 3 --json-output /tmp/acs-metrics.json
 ```
 
-The ten examples score simulated transcripts, supplied fact labels, evidence references and ICD ranking. They measure fixture behavior. See [testing](docs/testing.md) for browser checks and separate real-model acceptance.
+The ten evaluation examples score simulated outputs and measure fixture behavior. See [testing](docs/testing.md) for browser checks and real-model acceptance.
+
+Local verification on 22 December 2026 covered 944 passing offline pytest cases (200 live cases deselected), seven V1 PostgreSQL tests and six synthetic browser workflows. The rebuilt Docker image completed two fictional consultations spoken by a human, including review and PDF export. The positive ICD smoke test passed on the headache recording. These are local results for the portfolio candidate, with substantial draft errors observed in both recordings.
 
 ## Limits and V2 extension
 
-Speech recognition errors can carry into the draft. History rules can miss unfamiliar wording, and conservative matching can miss synonyms. Use a fresh upload for a new SOAP run. The V1 schema stores one note per transcript.
+- **Speech recognition:** the two natural-speech examples included misrecognition of anatomical location, medication and allergy wording. Incorrect source text can carry into the SOAP draft.
+- **Information extraction:** a documented pulse of 72 bpm was omitted because the transcript began with “Your pulse measured”. Punctuation in “no, no allergies” also caused incorrect complaint classification. The conservative rules can miss information already present in the transcript.
+- **ICD and review:** catalog matching can abstain or miss synonyms. Review the transcript, correct the draft, refresh codes after assessment edits and explicitly confirm the selection. V1 review is session-only and unauthenticated. Use a fresh upload for a new SOAP run because the schema stores one note per transcript.
 
 [V2](docs/architecture/release-architecture.md) is a partially verified engineering extension for persistent review, evidence citations, scoped grants and finalized PDFs. Browser tests use synthetic identities and preloaded records. External authentication, ingestion and worker orchestration remain incomplete.
 
 ## Credits and distribution
 
-The public development history is attributed to Arnish19. See [source provenance and pending licensing](NOTICE.md) for imported work and [data provenance](docs/data-provenance.md) for the simulated interviews and historical CMS catalog.
+Public development is credited to [Arnish19](https://github.com/Arnish19). The imported review snapshot and subsequent AI-assisted integration are described in [source provenance and contributor attribution](NOTICE.md). The owner has authorized publication of the imported source and authored synthetic fixtures. A distribution license has been deferred. See [data provenance](docs/data-provenance.md) for the simulated interviews and historical CMS catalog.

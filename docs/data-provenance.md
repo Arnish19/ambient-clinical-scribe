@@ -39,8 +39,8 @@ For local Python, the application reads `app/data/icd10.csv`. For Compose, set `
 
 ## Demo assets
 
-The synthetic V1 runner generates a silent WAV. Authored fixtures supply the transcript, SOAP and code responses. The ten examples in `evaluation/synthetic.json` use simulated outputs. Publishing these fixtures requires [asset approval](../NOTICE.md).
+The synthetic V1 runner generates a silent WAV. Authored fixtures supply the transcript, SOAP and code responses. The ten examples in `evaluation/synthetic.json` use simulated outputs. Redistribution of these authored fixtures and four fictional workflow screenshots has been approved by the repository owner. See [source provenance](../NOTICE.md).
 
 Earlier public history contains eight MP3 recordings and their transcripts. Their names, lengths and ZIP CRC-32 values matched the [Collection of simulated medical exams](https://doi.org/10.6084/m9.figshare.16550013.v1) by Christopher William Smith, Faiha Fareez and collaborators. Figshare lists the dataset under CC0. See the [study describing the simulated interviews](https://www.nature.com/articles/s41597-022-01423-1). These files are excluded from this candidate tree. No recording from that collection is needed for the synthetic demo.
 
-The historical report and diagnostic logs are also excluded. The report's source has not been independently established. Keep runtime recordings, uploaded filenames, transcripts, rendered documents and diagnostic logs private.
+The historical report and diagnostic logs are also excluded. A targeted historical review found substantial eight-word phrase overlap between the report and the known simulated CAR0002 reference transcript. Full report provenance remains unconfirmed. No credential or direct patient identifier patterns were found in the historical report text or the 16 historical log blobs reviewed. Keep runtime recordings, uploaded filenames, transcripts, rendered documents and diagnostic logs private.
