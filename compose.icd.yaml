@@ -1,0 +1,9 @@
+services:
+  api:
+    volumes:
+      - type: bind
+        source: ${ACS_ICD_CATALOG_FILE:?Set ACS_ICD_CATALOG_FILE to the absolute path of your local catalog}
+        target: /srv/scribe/app/data/icd10.csv
+        read_only: true
+        bind:
+          create_host_path: false

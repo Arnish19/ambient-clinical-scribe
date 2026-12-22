@@ -44,6 +44,60 @@
 .stApp .st-key-scribe_transcript_text {
     --scribe-surface: var(--scribe-inset);
 }
+/* Native Streamlit wrappers supply the field backgrounds and focus rings. */
+.stApp :is(.st-key-scribe_soap, .st-key-persistent_review) [data-testid="stTextAreaRootElement"],
+.stApp .st-key-persistent_review :is([data-testid="stTextInputRootElement"], [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"])) {
+    background: var(--scribe-page);
+    border-color: var(--scribe-line);
+    box-shadow: none;
+}
+.stApp :is(.st-key-scribe_soap, .st-key-persistent_review) [data-testid="stTextAreaRootElement"]:focus-within,
+.stApp .st-key-persistent_review :is([data-testid="stTextInputRootElement"], [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"])):focus-within {
+    border-color: var(--scribe-accent);
+    outline: 2px solid var(--scribe-accent);
+}
+.stApp :is(.st-key-scribe_soap, .st-key-persistent_review) textarea,
+.stApp .st-key-persistent_review :is(input[type="text"], input[role="combobox"]) {
+    background: transparent;
+    color: var(--scribe-text);
+    caret-color: var(--scribe-accent);
+    font: inherit;
+    line-height: 1.55;
+    outline: none;
+}
+.stApp :is(.st-key-scribe_soap, .st-key-scribe_export, .st-key-persistent_review) summary {
+    background: var(--scribe-tint);
+    color: var(--scribe-text);
+}
+.stApp :is(.st-key-scribe_soap, .st-key-scribe_export, .st-key-persistent_review) details {
+    border-color: var(--scribe-line);
+}
+.stApp .st-key-persistent_review [data-testid="stMultiSelect"] :is([aria-label="Open"], [aria-label="Clear all"]) {
+    color: var(--scribe-muted);
+}
+.stApp .st-key-scribe_soap a { color: var(--scribe-accent); }
+.stApp #icd-review { scroll-margin-top: 4.25rem; }
+
+.stApp [class*="st-key-scribe_match_"]:has(input:checked) {
+    --scribe-surface: var(--scribe-tint);
+    border-color: var(--scribe-accent);
+}
+.stApp .st-key-scribe_icd_selection {
+    --scribe-surface: var(--scribe-inset);
+}
+/* Streamlit renders a separate checkbox indicator beside the native input. */
+.stApp .st-key-scribe_icd [data-testid="stCheckbox"] label:has(input:checked) div:has(> svg) {
+    background: var(--scribe-accent);
+    border-color: var(--scribe-accent);
+}
+.stApp .st-key-scribe_icd [data-testid="stCheckbox"] label:has(input:checked) div > svg {
+    stroke: var(--scribe-on-accent);
+}
+.stApp .st-key-scribe_icd [data-testid="stCheckbox"] label[data-focus-visible] {
+    outline: 2px solid var(--scribe-accent);
+    outline-offset: 3px;
+}
+
 .stApp ol.scribe-steps {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
     gap: .55rem; list-style: none; margin: 0; padding: 0;

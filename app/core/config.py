@@ -18,8 +18,6 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
 
-    GEMINI_API_KEY: str
-
     UPLOAD_DIRECTORY: str = "uploads"
     MAX_AUDIO_SIZE_MB: int = 100
 

@@ -1,7 +1,12 @@
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+
+TITLE = "Ambient Clinical Scribe Report"
+SUBJECT = "Original AI-generated draft"
 
 
 class PDFGenerator:
@@ -14,7 +19,7 @@ class PDFGenerator:
 
         buffer = BytesIO()
 
-        document = SimpleDocTemplate(buffer)
+        document = SimpleDocTemplate(buffer, title=TITLE, subject=SUBJECT)
 
         styles = getSampleStyleSheet()
 
@@ -22,10 +27,14 @@ class PDFGenerator:
 
         elements.append(
             Paragraph(
-                "<b>Ambient Clinical Scribe Report</b>",
+                f"<b>{TITLE}</b>",
                 styles["Title"],
             )
         )
+
+        elements.append(Paragraph(SUBJECT, styles["BodyText"]))
+        if audio_id := report.get("audio_id"):
+            elements.append(Paragraph(f"Audio identifier: {escape(audio_id)}", styles["BodyText"]))
 
         elements.append(Spacer(1, 20))
 
@@ -34,7 +43,7 @@ class PDFGenerator:
         )
 
         elements.append(
-            Paragraph(report["transcript"], styles["BodyText"])
+            Paragraph(escape(report["transcript"]), styles["BodyText"])
         )
 
         elements.append(Spacer(1, 20))
@@ -61,7 +70,7 @@ class PDFGenerator:
 
             elements.append(
                 Paragraph(
-                    soap.get(section, ""),
+                    escape(soap.get(section, "")),
                     styles["BodyText"],
                 )
             )
@@ -70,17 +79,21 @@ class PDFGenerator:
 
         elements.append(
             Paragraph(
-                "<b>ICD-10 Recommendations</b>",
+                "<b>Unverified ICD-10 suggestions</b>",
                 styles["Heading2"],
             )
         )
+
+        if not report["icd"]:
+            elements.append(
+                Paragraph("No supported ICD-10 suggestion", styles["BodyText"])
+            )
 
         for recommendation in report["icd"]:
 
             elements.append(
                 Paragraph(
-                    f"{recommendation['code']} - "
-                    f"{recommendation['description']}",
+                    escape(f"{recommendation['code']} - {recommendation['description']}"),
                     styles["BodyText"],
                 )
             )

@@ -1,0 +1,200 @@
+{
+  "id": "acs-synthetic-consultations-v1",
+  "examples": [
+    {
+      "id": "straightforward",
+      "transcript_revision": "r1",
+      "reference_transcript": "I have a cough. I measured a pulse of 72.",
+      "simulated_transcript": "I have a cough. I measured a pulse of 72.",
+      "source_segments": {
+        "s1": {"text": "I have a cough.", "start_ms": 0, "end_ms": 1000},
+        "s2": {"text": "I measured a pulse of 72.", "start_ms": 1000, "end_ms": 2000}
+      },
+      "expected_facts": {"cough": "Patient reported cough", "pulse": "Clinician measured a pulse of 72"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient reports cough.", "references": [["straightforward", "r1", "s1"]]},
+        {"id": "p2", "section": "objective", "text": "Pulse measured at 72.", "references": [["straightforward", "r1", "s2"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["cough"]},
+        "p2": {"supported": true, "facts": ["pulse"]}
+      },
+      "reference_icd_codes": ["R05"],
+      "simulated_icd_codes": ["R05", "R51"]
+    },
+    {
+      "id": "negated-symptom",
+      "transcript_revision": "r1",
+      "reference_transcript": "No fever. I have a cough.",
+      "simulated_transcript": "No fever. I have a cough.",
+      "source_segments": {
+        "s1": {"text": "No fever.", "start_ms": 0, "end_ms": 1000},
+        "s2": {"text": "I have a cough.", "start_ms": 1000, "end_ms": 2000}
+      },
+      "expected_facts": {"no-fever": "Patient denies fever", "cough": "Patient reported cough"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient denies fever.", "references": [["negated-symptom", "r1", "s1"]]},
+        {"id": "p2", "section": "subjective", "text": "Patient reports cough.", "references": [["negated-symptom", "r1", "s2"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["no-fever"]},
+        "p2": {"supported": true, "facts": ["cough"]}
+      },
+      "reference_icd_codes": ["R05"],
+      "simulated_icd_codes": ["R51", "R05"]
+    },
+    {
+      "id": "uncertain-assessment",
+      "transcript_revision": "r1",
+      "reference_transcript": "It might be irritation. We will recheck.",
+      "simulated_transcript": "It might be irritation. We will recheck.",
+      "source_segments": {
+        "s1": {"text": "It might be irritation.", "start_ms": 0, "end_ms": 1000},
+        "s2": {"text": "We will recheck.", "start_ms": 1000, "end_ms": 2000}
+      },
+      "expected_facts": {"possible": "Clinician considers irritation possible", "recheck": "Clinician plans a recheck"},
+      "statements": [
+        {"id": "p1", "section": "assessment", "text": "Possible irritation.", "references": [["uncertain-assessment", "r1", "s1"]]},
+        {"id": "p2", "section": "plan", "text": "A recheck is planned.", "references": [["uncertain-assessment", "r1", "s2"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["possible"]},
+        "p2": {"supported": true, "facts": ["recheck"]}
+      },
+      "reference_icd_codes": [],
+      "simulated_icd_codes": []
+    },
+    {
+      "id": "missing-vitals",
+      "transcript_revision": "r1",
+      "reference_transcript": "My head hurts.",
+      "simulated_transcript": "My head hurts.",
+      "source_segments": {
+        "s1": {"text": "My head hurts.", "start_ms": 0, "end_ms": 1000}
+      },
+      "expected_facts": {"headache": "Patient reports headache"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient reports headache.", "references": [["missing-vitals", "r1", "s1"]]},
+        {"id": "p2", "section": "objective", "text": "Blood pressure 120/80.", "references": []}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["headache"]},
+        "p2": {"supported": false, "facts": []}
+      },
+      "reference_icd_codes": ["R51"],
+      "simulated_icd_codes": ["R51"]
+    },
+    {
+      "id": "multiple-symptoms",
+      "transcript_revision": "r1",
+      "reference_transcript": "I feel tired. My head hurts.",
+      "simulated_transcript": "I feel tired. My head hurts.",
+      "source_segments": {
+        "s1": {"text": "I feel tired.", "start_ms": 0, "end_ms": 1000},
+        "s2": {"text": "My head hurts.", "start_ms": 1000, "end_ms": 2000}
+      },
+      "expected_facts": {"headache": "Patient reports headache", "fatigue": "Patient reports feeling tired"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient reports headache.", "references": [["multiple-symptoms", "r1", "s2"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["headache"]}
+      },
+      "reference_icd_codes": ["R51", "R53"],
+      "simulated_icd_codes": ["R51", "R05", "R20", "R53"]
+    },
+    {
+      "id": "ambiguous-terminology",
+      "transcript_revision": "r1",
+      "reference_transcript": "It feels like tightness.",
+      "simulated_transcript": "It feels like tightness.",
+      "source_segments": {
+        "s1": {"text": "It feels like tightness.", "start_ms": 0, "end_ms": 1000}
+      },
+      "expected_facts": {"tightness": "Patient reports tightness without specifying a site"},
+      "statements": [
+        {"id": "p1", "section": "assessment", "text": "Confirmed asthma.", "references": [["ambiguous-terminology", "r1", "s1"], ["straightforward", "r1", "s1"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": false, "facts": []}
+      },
+      "reference_icd_codes": [],
+      "simulated_icd_codes": ["J45"]
+    },
+    {
+      "id": "no-code-segmentless",
+      "transcript_revision": "r1",
+      "reference_transcript": "We only discussed the appointment time.",
+      "simulated_transcript": "We only discussed the appointment time.",
+      "source_segments": null,
+      "expected_facts": {"scheduling": "Only scheduling was discussed"},
+      "statements": [
+        {"id": "p1", "section": "plan", "text": "Appointment scheduling was discussed.", "references": []}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["scheduling"]}
+      },
+      "reference_icd_codes": [],
+      "simulated_icd_codes": []
+    },
+    {
+      "id": "hallucinated-statement",
+      "transcript_revision": "r1",
+      "reference_transcript": "I have a scratchy throat.",
+      "simulated_transcript": "I have a scratchy throat.",
+      "source_segments": {
+        "s1": {"text": "I have a scratchy throat.", "start_ms": 0, "end_ms": 1000}
+      },
+      "expected_facts": {"scratchy": "Patient reports a scratchy throat"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient reports a scratchy throat.", "references": [["hallucinated-statement", "r1", "s1"]]},
+        {"id": "p2", "section": "assessment", "text": "Confirmed pneumonia.", "references": [["hallucinated-statement", "r1", "s9"], ["hallucinated-statement", "r0", "s1"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["scratchy"]},
+        "p2": {"supported": false, "facts": []}
+      },
+      "reference_icd_codes": null,
+      "simulated_icd_codes": null
+    },
+    {
+      "id": "recognition-error",
+      "transcript_revision": "r1",
+      "reference_transcript": "I have a hoarse voice today.",
+      "simulated_transcript": "I have a horse voice.",
+      "source_segments": {
+        "s1": {"text": "I have a horse voice.", "start_ms": 0, "end_ms": 1000}
+      },
+      "expected_facts": {"hoarse": "Patient reports hoarseness"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient reports hoarseness.", "references": [["recognition-error", "r1", "s1"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": false, "facts": []}
+      },
+      "reference_icd_codes": ["R49.0"],
+      "simulated_icd_codes": ["R05"]
+    },
+    {
+      "id": "missing-timestamps",
+      "transcript_revision": "r1",
+      "reference_transcript": "No rash. We will follow up.",
+      "simulated_transcript": "No rash. We will follow up.",
+      "source_segments": {
+        "s1": {"text": "No rash.", "start_ms": null, "end_ms": null},
+        "s2": {"text": "We will follow up.", "start_ms": null, "end_ms": null}
+      },
+      "expected_facts": {"no-rash": "Patient denies rash", "follow-up": "Clinician plans to follow up"},
+      "statements": [
+        {"id": "p1", "section": "subjective", "text": "Patient denies rash.", "references": [["missing-timestamps", "r1", "s1"]]},
+        {"id": "p2", "section": "plan", "text": "Follow-up planned.", "references": [["missing-timestamps", "r1", "s2"]]}
+      ],
+      "statement_labels": {
+        "p1": {"supported": true, "facts": ["no-rash"]},
+        "p2": {"supported": true, "facts": ["follow-up"]}
+      },
+      "reference_icd_codes": [],
+      "simulated_icd_codes": []
+    }
+  ]
+}

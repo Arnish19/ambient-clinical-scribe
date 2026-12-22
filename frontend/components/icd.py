@@ -2,18 +2,15 @@ import streamlit as st
 
 
 def render_icd(icd):
+    st.subheader("Unverified ICD-10 suggestions")
 
-    st.subheader("🏥 ICD-10 Recommendations")
-
-    if not icd:
-
-        st.info(
-            "No ICD recommendations."
-        )
+    if icd is None:
         return
 
-    for item in icd["recommendations"]:
+    recommendations = icd.get("recommendations", [])
+    if not recommendations:
+        st.info("No supported ICD-10 suggestion")
+        return
 
-        st.success(
-            f"{item['code']} - {item['description']}"
-        )
+    for item in recommendations:
+        st.write(f"{item['code']} - {item['description']}")

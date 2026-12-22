@@ -1,0 +1,83 @@
+name: acs-portfolio
+
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME}-app:local
+  build: .
+  platform: linux/amd64
+  init: true
+  stop_grace_period: 30s
+
+services:
+  postgres:
+    image: postgres:16.16-bookworm
+    environment:
+      POSTGRES_DB: acs_portfolio
+      POSTGRES_USER: acs_portfolio
+      POSTGRES_PASSWORD: ${ACS_PORTFOLIO_DB_PASSWORD:?Set ACS_PORTFOLIO_DB_PASSWORD in .env.compose}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    stop_grace_period: 30s
+
+  ollama:
+    image: ollama/ollama:0.40.21
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 30s
+
+  api:
+    <<: *app
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://acs_portfolio:${ACS_PORTFOLIO_DB_PASSWORD:?Set ACS_PORTFOLIO_DB_PASSWORD in .env.compose}@postgres:5432/acs_portfolio
+      DEBUG: "false"
+      HF_HUB_OFFLINE: "1"
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18000:8000"
+    volumes:
+      - whisper:/home/scribe/.cache/huggingface
+      - uploads:/srv/scribe/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      start_period: 30s
+      retries: 12
+
+  frontend:
+    <<: *app
+    command: ["python", "-m", "streamlit", "run", "frontend/app.py", "--server.address", "0.0.0.0", "--server.port", "8501", "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    environment:
+      ACS_V1_API_URL: http://api:8000/api/v1
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+# Compose scopes the default network and these volumes to the portfolio project.
+volumes:
+  postgres:
+  ollama:
+  whisper:
+  uploads:

@@ -1,6 +1,6 @@
 import requests
 
-from config import API_URL
+from .config import API_URL
 
 # Bound the connection wait and allow longer reads for local inference.
 UPLOAD_TIMEOUT = (5, 120)

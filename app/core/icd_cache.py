@@ -2,41 +2,38 @@ from pathlib import Path
 
 import pandas as pd
 
+from app.exceptions.custom_exceptions import ICDCatalogUnavailable
+
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "icd10.csv"
+CATALOG_COLUMNS = (
+    "category",
+    "code_suffix",
+    "code",
+    "description",
+    "long_description",
+    "category_description",
+)
+
 
 class ICDCache:
-    """
-    Loads the ICD-10 dataset once and keeps it in memory.
-    """
+    """Load the local ICD-10-CM catalog on first use."""
 
     _dataframe = None
 
     @classmethod
     def get_dataframe(cls) -> pd.DataFrame:
-
         if cls._dataframe is None:
-
-            csv_path = (
-                Path(__file__).resolve().parents[1]
-                / "data"
-                / "icd10.csv"
-            )
-
-            cls._dataframe = (
-                pd.read_csv(
-                    csv_path,
-                    header=None,
-                    dtype=str,
-                )
-                .fillna("")
-            )
-
-            cls._dataframe.columns = [
-                "category",
-                "billable",
-                "code",
-                "description",
-                "long_description",
-                "category_description",
-            ]
-
+            try:
+                dataframe = pd.read_csv(CATALOG_PATH, header=None, dtype=str).fillna("")
+            except (
+                OSError,
+                UnicodeError,
+                pd.errors.ParserError,
+                pd.errors.EmptyDataError,
+            ):
+                raise ICDCatalogUnavailable() from None
+            if dataframe.shape[1] != len(CATALOG_COLUMNS):
+                raise ICDCatalogUnavailable()
+            dataframe.columns = list(CATALOG_COLUMNS)
+            cls._dataframe = dataframe
         return cls._dataframe

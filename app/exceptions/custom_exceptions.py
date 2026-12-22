@@ -24,3 +24,7 @@ class EmptyFileException(AudioUploadException):
     """
     Raised when the uploaded file is empty.
     """
+
+
+class ICDCatalogUnavailable(Exception):
+    """The operator-supplied ICD-10-CM catalog could not be loaded."""
