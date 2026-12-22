@@ -19,3 +19,56 @@ vectorstore/
 .pytest_cache/
 
 *.db
+
+# Runtime logs
+logs/
+*.log
+
+# Alternate virtual environment and private environment variants
+.venv/
+.env.*
+!.env.example
+!.env.compose.example
+/.ruff_cache/
+/node_modules/
+/clinical_report.pdf
+/demo-dataset/
+*.pem
+*.key
+/app/data/icd10.csv
+
+# Private settings, runtime data and local model artifacts
+*.env
+*.env.local
+*.p12
+*.pfx
+*.crt
+*.sqlite
+*.sqlite3
+*.log.*
+*.pdf
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.ogg
+*.webm
+*.mp4
+*.onnx
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+.coverage
+secrets.toml
+credentials.json
+reports/
+recordings/
+/models/
+weights/
+model-cache/
+.cache/
+.mypy_cache/
+.venv*/
+htmlcov/

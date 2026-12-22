@@ -1,11 +1,11 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.schemas.soap import SOAPResponse
-from app.services.soap.soap_service import SOAPService
+from app.services.soap.soap_service import SOAPGenerationError, SOAPService
 
 router = APIRouter(
     prefix="/soap",
@@ -24,6 +24,7 @@ def generate_soap(
 ):
     service = SOAPService(db)
 
-    soap = service.generate(audio_id)
-
-    return soap
+    try:
+        return service.generate(audio_id)
+    except SOAPGenerationError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None

@@ -1,0 +1,111 @@
+name: Release checks
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14.10"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - name: Install locked dependencies and static tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
+          python -m pip check
+          python -m pip install --only-binary=:all: ruff==0.16.2
+      - name: Python syntax and static checks
+        run: |
+          git ls-files -z '*.py' | xargs -0 python -m py_compile
+          ruff check --select E9,F63,F7,F82 app frontend evaluation migrations tests
+          ruff format --check frontend/config.py tests/browser/run_review.py
+      - name: Migration graph
+        run: |
+          python -m alembic heads
+          python -c 'from migrations.preflight import verify_revision; verify_revision()'
+      - name: Offline backend and Streamlit tests
+        run: python -m pytest -q frontend/tests tests -m 'not database and not real_models'
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14.10"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24.22.2"
+          package-manager-cache: false
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/acs-browser" playwright-core@1.63.0
+          "$RUNNER_TEMP/acs-browser/node_modules/.bin/playwright-core" install --with-deps chromium
+          sudo apt-get install -y poppler-utils
+      - name: Verify browser scripts and synthetic workflow
+        env:
+          PYTHONPATH: .
+        run: |
+          node --check tests/browser/review.cjs
+          node --check tests/browser/review_security.cjs
+          playwright="$RUNNER_TEMP/acs-browser/node_modules/playwright-core"
+          chromium="$(node -p 'require(process.argv[1]).chromium.executablePath()' "$playwright")"
+          python -B tests/browser/run_review.py --playwright "$playwright" --chromium "$chromium" --output "$RUNNER_TEMP/acs-browser-evidence"
+          python -B tests/browser/run_review.py --playwright "$playwright" --chromium "$chromium" --output "$RUNNER_TEMP/acs-browser-evidence" --security
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.14.10"
+      - name: Audit pinned Python packages
+        run: |
+          python -m pip install --only-binary=:all: pip-audit==2.10.1
+          pip-audit --disable-pip --require-hashes -r requirements.lock
+          pip-audit --disable-pip --require-hashes -r requirements-dev.lock
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Compose
+        env:
+          ACS_PORTFOLIO_DB_PASSWORD: static-check-only
+        run: docker compose --env-file .env.compose.example config --quiet
+      - name: Build the application image
+        run: docker build --platform linux/amd64 --tag acs-ci:local .

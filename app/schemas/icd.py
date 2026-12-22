@@ -1,10 +1,10 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ICDRecommendation(BaseModel):
     code: str
     description: str
-    confidence: int
+    confidence: int = Field(description="Text similarity to the catalog description or a supported alias (0–100).")
 
 
 class ICDResponse(BaseModel):

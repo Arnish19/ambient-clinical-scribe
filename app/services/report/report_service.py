@@ -27,14 +27,10 @@ class ReportService:
 
         assessment = soap_json.get("assessment", "")
 
-        # Reuse the ICD repository directly for now.
-        # Later we can call ICDService if needed.
-        icd = self.icd_repository.search(
-            assessment,
-            limit=5,
-        )
+        icd = self.icd_repository.search(assessment)
 
         report = {
+            "audio_id": str(audio_id),
             "transcript": data["transcript"].transcript,
             "soap": soap_json,
             "icd": icd,
